@@ -5,6 +5,11 @@ import { bootstrapDemoAccounts } from "./lib/auth/bootstrap-demo.js";
 import { purgeExpiredSessions } from "./lib/auth/sessions.js";
 import { purgeExpiredResetTokens } from "./lib/auth/password-reset.js";
 import { warmComplianceIndex } from "./lib/compliance/search-index.js";
+import { startIngestionWorker, stopBoss } from "./lib/ingestion/queue.js";
+import { startEvaluationWorker } from "./lib/eval/queue.js";
+import { startEvidenceWorker } from "./lib/evidence/queue.js";
+import { startWorkerHeartbeat } from "./lib/monitoring/heartbeat.js";
+import { startSecurityMonitor } from "./lib/monitoring/security-monitor.js";
 import {
   installProcessErrorLogging,
   recordAppError,
@@ -71,6 +76,25 @@ async function main(): Promise<void> {
   // Compliance assistant: load or build its index now, not on the first question.
   warmComplianceIndex();
 
+  // Optional in-process worker mode (TRUENOTE_EMBED_WORKER=1) lets a single
+  // Railway container serve both HTTP traffic and pg-boss background jobs.
+  let stopEmbeddedWorker: (() => Promise<void>) | null = null;
+  if (process.env.TRUENOTE_EMBED_WORKER === "1") {
+    console.log("[api-server] starting embedded background workers");
+    await startIngestionWorker();
+    const stopEvaluationReconciler = await startEvaluationWorker();
+    await startEvidenceWorker();
+    const stopHeartbeat = startWorkerHeartbeat();
+    const stopSecurityMonitor = startSecurityMonitor();
+    console.log("[api-server] embedded worker ready");
+    stopEmbeddedWorker = async () => {
+      stopHeartbeat();
+      stopSecurityMonitor();
+      stopEvaluationReconciler();
+      await stopBoss();
+    };
+  }
+
   // Hourly hygiene: drop expired session rows AND expired password-
   // reset tokens. Both tables grow unbounded otherwise (their queries
   // filter expired rows but the rows themselves stick around). The
@@ -114,14 +138,25 @@ async function main(): Promise<void> {
   }, PURGE_INTERVAL_MS);
   purgeTimer.unref();
 
+  let shuttingDown = false;
   const shutdown = (signal: string): void => {
+    if (shuttingDown) return;
+    shuttingDown = true;
     console.log(`[api-server] received ${signal}, draining…`);
     clearInterval(purgeTimer);
+    // Force-exit if graceful draining stalls.
+    setTimeout(() => process.exit(1), stopEmbeddedWorker ? 35_000 : 10_000).unref();
     server.close(() => {
-      closePool().finally(() => process.exit(0));
+      Promise.resolve(stopEmbeddedWorker?.())
+        .catch((err: unknown) => {
+          console.warn(
+            "[api-server] embedded worker drain failed:",
+            safeErrorMessage(err)
+          );
+        })
+        .then(() => closePool())
+        .finally(() => process.exit(0));
     });
-    // Force-exit after 10s if the server hasn't closed gracefully.
-    setTimeout(() => process.exit(1), 10_000).unref();
   };
   process.on("SIGINT", () => shutdown("SIGINT"));
   process.on("SIGTERM", () => shutdown("SIGTERM"));
