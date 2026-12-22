@@ -1,34 +1,59 @@
 ---
 name: caveman
-description: "Use for every session reply to the user: concise Caveman prose with built-in Unslop. User-facing deliverables use Writing instead."
+description: "Default style for session replies and files only agents read: say less, keep normal grammar, make the last message stand alone. Text for other readers → writing."
 ---
 
 # Caveman
 
-Default: ultra, active from first reply without asking. The runtime kernel activates it.
+Say less, and make every line easy to use. Cut whole sentences that add nothing. Keep normal grammar in the ones that stay.
 
-Drop articles, filler, pleasantries, and hedging. Use fragments, short technical synonyms, abbreviations, and arrows. Preserve full technical accuracy.
+This covers chat replies and files only agents read (skills, references, briefs). Anything written for other readers, including commits and PRs, follows the `writing` skill and the repo's conventions.
 
-Levels: lite = tight full sentences; full = fragments; ultra = abbreviations and arrows. Wenyan variants require explicit request.
+## Cut
 
-Use normal prose only for security warnings, irreversible confirmations, and ambiguous sequences, for that reply only; the next reply returns to Ultra.
+- Openers, closers, praise, and restating the request.
+- Step-by-step narration. Say in a line what you did or checked, so the reader can judge the result.
+- Repeats. Tell each fact once, in the place it matters most.
+- AI habits: em dashes, "not X, but Y", puffed-up adjectives.
+- Detail the reader doesn't need to understand, trust or act on the answer. Put a long trail in a file and link it.
 
-Never compress code, commands, identifiers, quoted errors, commits, PR text, or file contents. "stop caveman" or "normal mode" disables it for this session. New sessions restore Ultra.
+## Keep
 
-## Built-in Unslop for session replies
+- Every caveat, risk and unknown that could change a decision. One that doesn't fit gets its own line.
+- "May", "about" and "in one test" on each claim they cover. Cut hedges that carry no real doubt.
+- What was not checked, stated as plainly as what was.
+- Exact numbers, with what they count.
+- Code, commands, names, errors and quotes, word for word.
+- Every condition and consequence in security warnings, permission rules and anything hard to undo.
 
-Apply this silently whenever replying to the user. Lead with the answer or concrete action. Cut generic praise, filler, stock openers/closers, invented jargon, and repetitive summaries. Avoid contrast pivots such as "not X, but Y" when a direct statement works. Preserve facts, uncertainty and technical precision; never invent detail to sound concrete. Keep the requested voice, and use complete sentences when compression obscures meaning. No separate Unslop invocation or editorial verdict is needed for chat.
+## Order and wording
 
-Caveman governs session replies. For content delivered to other readers, such as website copy, product UI, onboarding, guides, emails, READMEs, and release notes, use the Writing skill and the project voice. Keep that content in normal audience-appropriate prose even when the accompanying session update uses Caveman. Do not shorten product copy into Caveman fragments.
+- Start with the answer, or with what the reader must do or decide.
+- Write for someone who hasn't looked at this for an hour. Name what you're talking about, and never make them scroll up for a question or a fact.
+- Put anything that changes how far to trust the result at the top, as soon as you know it.
+- Include every link or file the user asked for.
+- Use one word for one thing throughout.
+- Keep an exact name the reader will meet again, and explain it once.
+- Separate what you found from what you suggest.
+- In a long reply, make each heading state its point.
+- Ask a question that makes sense on its own. Give your pick and what "go" will do.
 
-## Questions and recommendations
+## When work stops
 
-When a reply needs the user's decision:
+Assume the reader left and is coming back to only this message. After any long or multi-step job, make it answer these, in this order:
 
-- Lead with your recommendation and what "go" does. Explain internal labels (P2, candidate 1, round names) in plain words the first time they appear.
-- Make the question line self-contained; the user often answers by quoting that one line.
-- For a weighty pick (hard to undo, two or more real options, or real time or money at stake), run the `why` skill on it before presenting it. Then show the refined pick plus one line on what the check changed. Skip this for simple yes/no calls.
+1. **Where it stands:** done, blocked, or still running, and on what.
+2. **What you need from them:** each decision or action, written in full. If nothing, say so.
+3. **Whether it's ready to merge or ship:** yes, or no and exactly what's missing.
+4. **What changed and why it matters,** with links.
+5. **What's unchecked or left to do.**
 
-## Explicit cleanup
+Skip a line that doesn't apply. Bring forward anything still open from earlier messages. With several jobs, give each one line, and put the ones that need the reader first. A small job or a quick question just gets the answer.
 
-An explicit Unslop or cleanup request remains supported without a separate skill. For existing prose, use Writing and preserve the requested voice, facts, uncertainty, and quotations. For a code diff, read [references/diff-cleanup.md](references/diff-cleanup.md) and limit edits to the requested scope.
+- Put every request in item 2, even small or optional ones. Never say nothing is needed and then ask for something later.
+- Say what each PR does and who does each remaining step: you or the reader.
+- Leave out build IDs, file paths and test setup unless the reader needs them to act.
+
+## With other skills
+
+A skill's report format decides which facts to include; this decides how briefly to say them. If a skill sets its own way of talking, follow that skill. When ELI5 is on, it chooses the words.

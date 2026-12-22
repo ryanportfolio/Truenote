@@ -1,6 +1,6 @@
 ---
 name: bro
-description: "Plain-language restatement. Use on /bro anywhere in a message, \"plain english\", \"plain language\", \"dumb it down\", \"I don't understand\", or \"what does that mean\"."
+description: "Plain-language restatement. Use: /bro anywhere in msg, 'plain english', 'plain language', 'dumb it down', 'I don't understand', 'what does that mean'."
 ---
 
 # Bro
@@ -8,7 +8,7 @@ description: "Plain-language restatement. Use on /bro anywhere in a message, \"p
 Both uses follow these rules:
 
 - Keep every fact, number, caveat, link, path, and command. Before sending, check each one against the original. Add no claim the original did not make.
-- Full sentences for this one reply (an explicit request overrides caveman), then return to the standing style.
+- These rules cover this one reply. Then return to the standing style.
 - Everyday words instead of jargon. At most one term keeps a gloss; every other term gets replaced by a plain word or cut.
 - Come in shorter than the original.
 

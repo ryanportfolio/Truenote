@@ -1,0 +1,5 @@
+interface:
+  display_name: "Smart compact"
+  short_description: "Summarize the session by priority and shrink history to it"
+policy:
+  allow_implicit_invocation: false
