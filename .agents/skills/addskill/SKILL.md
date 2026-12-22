@@ -1,6 +1,6 @@
 ---
 name: addskill
-description: "Create, import, update, or install repository or personal skills; includes runtime ownership, resources, and discovery validation."
+description: "Create, import, update, or install repo or personal skills: runtime ownership, resources, discovery checks."
 ---
 
 # Create, import, update, or install a skill
@@ -38,7 +38,12 @@ For this repository:
    require agents or external authorization.
 4. Run `node .claude/scripts/sync-codex-skills.mjs --write`, its `--check` mode, and
    `node .claude/scripts/test-codex-contract.mjs`. Run relevant sync regression cases after
-   changing registration logic. Preserve the catalog budget.
+   changing registration logic.
+5. When editing Harness-Firmware itself, add each new skill to exactly one `skills.groups`
+   entry in `.agents/template-manifest.json` and run
+   `node bootstrap/tests/check-template-manifest.mjs`. These groups supply the skill choices
+   in new-project setup; the check catches missing or duplicate entries. Skip this
+   template-only step in generated projects.
 
 For another repository, inspect its installation contract instead of inventing this layout.
 For personal installation, use the requested or configured discovery directory. Do not
@@ -46,6 +51,8 @@ install extra copies into multiple roots. If an existing same-named personal cop
 show the meaningful difference, preserve it in a backup, and reconcile only the authorized
 skills. Verify source and target content, including required supporting resources. Record
 which copy is authoritative and how to update or restore the installed copy.
+
+Write the `description`, `SKILL.md` body and references in the `caveman` style, in both runtime copies: cut sentences that add nothing, keep normal grammar in the rest, and say each thing in one place. In a `description`, `→` may point to a neighboring skill. Keep code, commands, paths, identifiers, error strings and exact trigger text (`/name` or `$name` command, quoted user phrases) word for word. Safety, authorization and gating lines ("only on explicit", "never from", "unless the user asks") stay full sentences, every qualifier word for word. Output the skill emits for humans (reports, PR bodies, docs, templates) follows the `writing` skill. When editing an older skill, apply this only to the lines you touch. Rewriting a whole skill is a material change and needs an evaluation record.
 
 Validate frontmatter, matching name/directory, readable references, and the exact destination.
 Codex discovers repository skills from the working directory toward the repository root;

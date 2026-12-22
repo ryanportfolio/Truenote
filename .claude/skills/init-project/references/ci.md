@@ -1,6 +1,6 @@
 # Project CI
 
-A new project has no CI of its own: the template's `validate-template.yml` is removed when the project is created. Setup gives it one with `.claude/scripts/write-ci-workflow.mjs`.
+New projects start without the template's `validate-template.yml`. When CI is needed, preview a project workflow with `.claude/scripts/write-ci-workflow.mjs`.
 
 ## Steps
 
