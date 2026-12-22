@@ -1,6 +1,6 @@
 ---
 name: init-project
-description: "Configure a starter project when setup is requested, using detected project facts and only necessary user questions."
+description: "Configure a starter project on setup request: detected project facts, only necessary user questions."
 ---
 
 # Configure a starter
@@ -9,14 +9,25 @@ Run setup only when requested. FILL IN markers signal unknown facts, not authori
 
 Ask only for consequential facts that cannot be detected. Draft or apply the requested narrow configuration and reference changes. Preserve the separate Codex and Claude runtime boundaries; shared architecture and commands can remain shared references. Avoid deleting template/plugin directories or adding remotes without checking their actual use and authorization.
 
+When `What this project is` still has a FILL IN marker, or the user asks to plan the
+project, run the six-question [project memo](references/memo.md). Never in the template's
+own checkout (see profiles). Answer each from the repo first, ask the user only for the rest
+(one round, at most one follow-up), and never invent an answer. A narrow update (CI only,
+a profile, prose mode) skips the memo.
+
+During project setup, check `What this project is`, `Verification`, and
+`Environment & deploy target` against the repo. Fill confirmed facts, link the actual
+checks and commands, and keep a FILL IN marker naming any facts still missing.
+
 For optional project profiles, full/minimal skill selection, prose defaults, template
 cleanup, or starter-remote wiring, use [setup profiles](references/profiles.md). Preserve
 useful capabilities and customizations; defaults are candidates, not automatic deletions.
 Read ownership settings before changing discovery, including maintained Codex natives.
 
-Give the project its own CI: run `node .claude/scripts/write-ci-workflow.mjs` to show the
-detected stacks and the proposed `.github/workflows/ci.yml`, then write it with `--write`
-after the user approves. If the file exists, show a diff and ask before `--force`.
+Set up CI only when it meets a project need and is in scope. Preserve deliberately
+disabled CI. Preview detected stacks and the proposed `.github/workflows/ci.yml` with
+`node .claude/scripts/write-ci-workflow.mjs`. Write with `--write` only after user approval.
+If the file exists, show a diff and ask before `--force`.
 Subfolder projects (monorepos) are not detected; adapt the file. See [project CI](references/ci.md).
 
 Validate affected JSON, scripts, skill synchronization and links. Configuration changes can break behavior, so never recommend immediate merge merely because they are not app code. Report remaining unknowns. Setup does not imply dependency installation, commit, push, PR or deployment.

@@ -1,6 +1,6 @@
 ---
 name: impartial-review
-description: "Use when the user requests independent review of code, a diff, or recent changes. Requires fresh reviewer context through exposed agents or an authenticated Codex CLI."
+description: "Independent review of code, a diff, or recent changes. Needs fresh reviewer context: exposed agents or authed Codex CLI."
 ---
 
 # Independent Codex review
@@ -60,8 +60,10 @@ Each is a leaf reviewer: no agents or review subprocesses of its own, no fixes o
 Reviewers never enter plan mode, write a plan, or wait for approval; a report that does is a
 failed review for that area: rerun it or report the area as uncovered.
 
+Put the design rubric below in each reviewer brief that covers design text, ahead of the code areas. Assign reviewers to material design decisions and guarantees whenever design text changes. Use code areas for code. Assign applicable project rules and their source material in every review.
+
 For a small, low-risk change, use one independent reviewer. For broader work, cover all
-five areas, assigning reviewers or bounded batches according to actual available capacity:
+applicable areas, assigning reviewers or bounded batches according to actual available capacity:
 correctness/types; data flow/compatibility/failures; performance/security/observability;
 missing integration/cleanup; project-specific rules. With an author brief, at either size, add one
 intent reviewer: diff plus brief, checking whether the change achieves its stated goal on every path
@@ -80,17 +82,53 @@ Inherit the session model when suitable. Respect an explicitly required model or
 floor; do not silently downgrade. Native Codex reviewers provide independent context, not
 vendor independence.
 
-If native agents are unavailable, check authenticated Codex CLI and its current help.
-Run separate read-only `codex exec` processes with standalone prompts on stdin, unique
-output/log files, and bounded concurrency. Pass exact scope and forbid nested review.
-Track processes and wait for completion; stale files are not new results. Require a
-successful process exit and non-empty report in a newly created run directory, record
-report hash and observed model/effort, and recheck source identity. Missing required
-inspection remains incomplete coverage despite exit 0; unknown model resolution stays
-unverified. Model fallback or a usage-consuming retry requires existing explicit
-authorization or user agreement. Use supported
-options and authorized model settings. If neither route can supply independent context,
-report the gap; do not call Manager self-review an impartial review.
+If native agents are unavailable, use Codex CLI only through a trusted copy of the shared
+runner, `node "$RUNNER"`, run from the repo root (docs:
+`.claude/scripts/codex-run/README.md`); never a hand-built `codex exec` line. The change
+under review can edit the runner, which runs with your permissions before Codex's read-only
+sandbox exists. Never run the reviewed checkout's runner unless the user confirms the change
+is their own trusted work, and then the report must say so. Resolve `$RUNNER` in order:
+(1) default branch, not HEAD: `git fetch origin <default>`, then `mkdir -p "$RUN/runner"`
+and `MSYS_NO_PATHCONV=1 git show origin/<default>:.claude/scripts/codex-run/codex-run.mjs >
+"$RUN/runner/codex-run.mjs"`, the same for `models.json` (the runner reads it from its own
+folder); `$RUN/runner` sits outside every `--out`; both files must be non-empty, since
+Git Bash can mangle `rev:path` and leave an empty file; (2) no runner on the default branch:
+the runner installed beside this skill, `<skill folder>/../../../.claude/scripts/codex-run/`
+(plugin cache or user-level install), only when both files are non-empty and its resolved
+absolute path (`cd <dir> && pwd -P`) does not start with the reviewed checkout's root
+(`git rev-parse --show-toplevel`, compared case-insensitively on Windows); a skill folder
+inside the reviewed checkout is the untrusted copy, so never use its runner; (3) else the
+user's install `~/.claude/scripts/codex-run/codex-run.mjs`; (4) none of these: stop and tell
+the user. Record the runner source (installed skill's runner: with its path) in the report. Readiness: `node "$RUNNER" --preflight`
+(JSON; exit 1 = not ready: report the gap and stop the CLI route).
+Never change the provider, keys or paid credits yourself, and never print credentials.
+
+- One runner call per reviewer group: standalone prompt via `--prompt-file` (or stdin), its
+  own new `--out <run dir>/<group>` (an absolute path), `--sandbox read-only` explicit,
+  `--role sol` (pin only in `models.json` beside the runner; no model ids here),
+  `--timeout-min 30`. Explicit user model: `--model <id>` (plus `--effort`). Uncommitted or
+  branch scope: add `--expect-diff "BASE HEAD"` (or `"HEAD"` for uncommitted) to get
+  `evidence.diffReads`.
+- The prompt passes the exact scope, forbids nested review (no codex exec, no agents), and
+  forbids edits. Never pass `--ephemeral` (no rollout, so the model is unverified); never pass
+  `--keep-hooks`, `--keep-plugins` or `--keep-mcp`.
+- Bounded batches (for example 3 at once), each started as a background process with runner
+  stdout redirected to a log file; poll each `<out>/status.json` and wait for exit before the
+  next batch. Foreground shell calls may be killed before a run ends. Stale files are not new
+  results.
+- Accept a reviewer only when its `<out>/result.json` has `ok: true` (exit 0, non-empty
+  `last.md`, observed model/sandbox = requested). Record report hash, `observed`
+  model/effort/sandbox and `evidence.rollout`; recheck source identity. `observed` null means
+  the model is unverified. `evidence.spawnCalls` > 0 means the reviewer was not a leaf;
+  disclose it. Exit 0 with missing required inspection is incomplete coverage.
+- Failure by `reason`: `model_rejected` gets no automatic model fallback; ask the user (a
+  newer pin goes into `models.json` only with the user's OK). Other reasons (`timeout`,
+  `nonzero_exit`, `empty_report`, `*_mismatch`) get at most one retry with a new `--out`,
+  and only with existing explicit authorization or user agreement, because each retry
+  consumes usage. Second failure: stop and report both.
+
+If neither route can supply independent context, report the gap; do not call Manager
+self-review an impartial review.
 
 ## Reviewer evidence
 
@@ -99,19 +137,29 @@ it resolves uncertainty. Match project rules to what they govern: AGENTS.md gove
 shared product constraints remain relevant regardless of author. Do not import Claude-only
 session policies as Codex obligations.
 
-For each finding include location, concrete trigger, consequence, evidence, proposed fix,
-severity, and confidence, plus three lines: `Scope:` (the first 12 characters of the scope
+For each finding include location, trigger, consequence, evidence, severity and confidence.
+Suggest a fix when useful. Include three lines: `Scope:` (the first 12 characters of the scope
 hash, or the git range), `Evidence: read-only` or `Evidence: executed` with each command and
 its result, and `Files read:` with absolute paths. Keep severity separate from confidence. Missing access means a
 check was unavailable, not that code passed. Report credible uncertain findings with their
 uncertainty; do not invent issues or promote style preferences into correctness blockers.
-Finding nothing is valid.
+Finding nothing is valid. Grade severity against the change's goal: a finding limited to
+another code path, a rare input, a small performance cost, or extra compatibility is lowest
+severity unless it breaks the goal; security, auth, and data-loss findings keep their impact
+severity. Report code, tests, guards, or options the goal does not need as lowest-severity
+findings whose fix is the smaller version. Manager applies the same rule when ranking,
+whatever label a reviewer gave.
+
+For design text, ask what implementers would have to guess and what goes wrong if they guess wrong. Report material design gaps, broken guarantees, false claims, and checks that could pass with the feature missing. Leave incidental build and test detail to implementation. Prefer cutting over-specified detail. Rate incidental detail and rare recoverable failures lowest when they have no material consequence. Security, auth and data-loss findings keep their impact severity. Manager applies this when ranking too.
 
 Manager first sets aside findings whose `Scope:` differs from the run's scope hash or that sit
 on paths `--verify` reports as drifted; they need renewed review. Manager then deduplicates and
 tries to refute findings against the same snapshot copies the reviewer read, never a different
 checkout; a disagreement with a reviewer is settled there, citing the lines read and any
-command run. Confirm, dismiss with evidence, or retain explicit uncertainty. When the intent reviewer ran, tag each
+command run. Confirm (reproduced and caused by this change; for skill, spec or doc text, quoted
+passages that contradict or a stated rule the text breaks), dismiss with evidence, or mark
+unproven (no repro: not a finding, no fix, one count line; a security, auth or data-loss concern
+without a repro is listed as unproven for the user). When the intent reviewer ran, tag each
 finding blind (diff-only reviewers), intent, or both; flag a blind-only finding in an area the
 brief called risky or covered. Rank globally by impact. Report
 actionable findings, material unavailable checks, reviewed scope, whether the intent reviewer ran, each standard
