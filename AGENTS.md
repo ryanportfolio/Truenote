@@ -33,7 +33,7 @@ hooks, and `.claude/skills/` exactly as before.
 - No unit tests or type tests unless the user asks.
 - Do not inherit Claude-only runtime behavior: popup-tool rules, SessionStart
   directives, Anthropic model names, Claude skill invocation syntax, or
-  automatic git integration. The Caveman Ultra prose default does apply; see
+  automatic git integration. The caveman prose default does apply; see
   "Safety And Verification".
 - Translate Claude-only tool names to the available Codex equivalent per
   `.agents/codex-tools.md`. Current Codex system, developer, sandbox, approval,
@@ -48,7 +48,7 @@ hooks, and `.claude/skills/` exactly as before.
 
 ## Safety And Verification
 
-- Caveman Ultra is the standing prose default from the first reply; do not ask or require an explicit invocation. Use plain prose for safety warnings and irreversible or ambiguous decisions.
+- Read `.agents/skills/caveman/SKILL.md` before the first reply and follow it, without asking or requiring `$caveman`. In short: cut whole sentences that add nothing, keep normal grammar in the rest, and make the last message of a job stand alone. Use plain prose for safety warnings and irreversible or ambiguous decisions.
 - Auto-merge and other persistent side-effect modes still require explicit current-session user intent.
 - Do not inherit Claude's automatic commit, push, PR, or merge behavior. Perform
   git publishing only when the current user request includes it.
