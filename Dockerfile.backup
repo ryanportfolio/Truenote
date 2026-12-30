@@ -3,26 +3,35 @@
 # it over `railway ssh`).
 #
 # rclone and age come from upstream, not Debian: bookworm builds both with Go
-# 1.19, whose standard library has fixable High and Critical CVEs. rclone is the
-# official release binary (built with Go 1.26.9). age is built here from its
-# release source, because the v1.3.2 release binary uses Go 1.27.0, which has
-# fixable ones too. Every download is checked against the SHA-256 below.
-FROM golang:1.27.2-bookworm@sha256:5cf287a799e6b94384bad13d16b14904c531f51ba65792237e122ce42b392f61 AS tools
-ARG RCLONE_VERSION=v1.75.2
-# From https://downloads.rclone.org/v1.75.2/SHA256SUMS (PGP signature checked).
-ARG RCLONE_SHA256=349ac8fba6ff65d6247043f1750cdcb518ec5d500ef91463a10d37c0ccdf3702
+# 1.19, whose standard library has fixable High and Critical CVEs. Both are built
+# here from their release source with a current Go, because the release binaries
+# carry fixable High findings: rclone v1.76.1 ships golang.org/x/net v0.62.0
+# (GO-2026-7051, fixed in v0.64.0) and age v1.3.2 uses Go 1.27.0. Both source
+# archives are checked against the SHA-256 below.
+FROM golang:1.27.5-bookworm@sha256:d545147393d9f53226bb60624f0f53a6173493c9d3eb456ec800e15b9152036e AS tools
+ARG RCLONE_VERSION=v1.76.1
+# rclone-v1.76.1.tar.gz, from https://downloads.rclone.org/v1.76.1/SHA256SUMS
+# (PGP signature checked).
+ARG RCLONE_SOURCE_SHA256=94a46df7e1d2ba67c0d7f55e00906f70da14010a449507df8c6b85d59a6fb6f2
+# Drop this override once a pinned rclone release requires this version or later.
+ARG RCLONE_X_NET_VERSION=v0.64.0
 ARG AGE_VERSION=v1.3.2
 # age-v1.3.2-source.tar.gz; matches the digest GitHub lists for the release.
 ARG AGE_SOURCE_SHA256=c160d6f907992561413a28818f7d7585b35977cdbc449f3e96c4f8c99d22d21e
-RUN apt-get update \
- && apt-get install -y --no-install-recommends unzip \
- && rm -rf /var/lib/apt/lists/*
 WORKDIR /build
+# rclone's modules are downloaded; Go checks each one against go.sum or its
+# public checksum database.
+RUN curl -fsSLo rclone.tar.gz "https://downloads.rclone.org/${RCLONE_VERSION}/rclone-${RCLONE_VERSION}.tar.gz" \
+ && echo "${RCLONE_SOURCE_SHA256}  rclone.tar.gz" | sha256sum -c - \
+ && mkdir rclone \
+ && tar -xzf rclone.tar.gz -C rclone --strip-components=1 \
+ && cd rclone \
+ && export GOTOOLCHAIN=local CGO_ENABLED=0 \
+ && go get "golang.org/x/net@${RCLONE_X_NET_VERSION}" \
+ && go build -trimpath -ldflags "-s -X github.com/rclone/rclone/fs.Version=${RCLONE_VERSION}" -o /out/rclone . \
+ && /out/rclone version
 # The age source tarball vendors its modules, so the build needs no network.
-RUN curl -fsSLo rclone.zip "https://downloads.rclone.org/${RCLONE_VERSION}/rclone-${RCLONE_VERSION}-linux-amd64.zip" \
- && echo "${RCLONE_SHA256}  rclone.zip" | sha256sum -c - \
- && unzip -j rclone.zip "rclone-${RCLONE_VERSION}-linux-amd64/rclone" -d /out \
- && curl -fsSLo age.tar.gz "https://github.com/FiloSottile/age/releases/download/${AGE_VERSION}/age-${AGE_VERSION}-source.tar.gz" \
+RUN curl -fsSLo age.tar.gz "https://github.com/FiloSottile/age/releases/download/${AGE_VERSION}/age-${AGE_VERSION}-source.tar.gz" \
  && echo "${AGE_SOURCE_SHA256}  age.tar.gz" | sha256sum -c - \
  && mkdir age \
  && tar -xzf age.tar.gz -C age --strip-components=1 \
