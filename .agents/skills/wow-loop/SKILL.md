@@ -44,8 +44,7 @@ Browser rule, copied into every brief that renders or drives a page:
   the window to an already-running browser and the launched process exits). A headless,
   minimized, or
   software-rendered run is never evidence for GPU, WebGL, or animation claims. Static
-  media may render without it. Each session owns one browser; parallel or subagent
-  browser work starts its own isolated profile.
+  media may render without it. Ordinary checks by parallel subagents share one Chrome through `connectSharedChrome()` (repo `scripts/lib/shared-browser.mjs`, else `~/.claude/scripts/shared-browser/shared-browser.mjs`), each in its own `browser.newContext()`; heavy 3D, frame timing and special launch flags get a separate Chrome.
 - Drive: tie every capture to exactly one action on the right page. Find the app's page by
   a marker in its DOM, such as a `data-*` root; zero hits means the target is unknown:
   print each open page's URL and title, pick from that printout, and record which one.
