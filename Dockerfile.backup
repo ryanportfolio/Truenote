@@ -20,7 +20,8 @@ ARG AGE_VERSION=v1.3.2
 ARG AGE_SOURCE_SHA256=c160d6f907992561413a28818f7d7585b35977cdbc449f3e96c4f8c99d22d21e
 WORKDIR /build
 # rclone's modules are downloaded; Go checks each one against go.sum or its
-# public checksum database.
+# public checksum database. rclone reads RCLONE_* variables as flags, so the
+# version check runs without the build argument of that name.
 RUN curl -fsSLo rclone.tar.gz "https://downloads.rclone.org/${RCLONE_VERSION}/rclone-${RCLONE_VERSION}.tar.gz" \
  && echo "${RCLONE_SOURCE_SHA256}  rclone.tar.gz" | sha256sum -c - \
  && mkdir rclone \
@@ -29,7 +30,7 @@ RUN curl -fsSLo rclone.tar.gz "https://downloads.rclone.org/${RCLONE_VERSION}/rc
  && export GOTOOLCHAIN=local CGO_ENABLED=0 \
  && go get "golang.org/x/net@${RCLONE_X_NET_VERSION}" \
  && go build -trimpath -ldflags "-s -X github.com/rclone/rclone/fs.Version=${RCLONE_VERSION}" -o /out/rclone . \
- && /out/rclone version
+ && env -u RCLONE_VERSION /out/rclone version
 # The age source tarball vendors its modules, so the build needs no network.
 RUN curl -fsSLo age.tar.gz "https://github.com/FiloSottile/age/releases/download/${AGE_VERSION}/age-${AGE_VERSION}-source.tar.gz" \
  && echo "${AGE_SOURCE_SHA256}  age.tar.gz" | sha256sum -c - \
